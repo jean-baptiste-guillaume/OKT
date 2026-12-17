@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Le défi prompteur · Oktogone</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="edition.js"></script>
+  <script defer src="jeu.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <span class="brand"><span class="brand-mark" aria-hidden="true">▶</span> OKTOGONE <span class="brand-detail">/ ATELIER VIDÉO</span></span>
+      <button id="sound" class="quiet" type="button" aria-pressed="true">Son du jeu activé</button>
+    </div>
+  </header>
+  <div class="hero">
+    <div class="shell hero-inner">
+      <p class="eyebrow"><span aria-hidden="true"></span> QUIZ VIDÉO</p>
+      <h1>Le défi <em>prompteur</em></h1>
+      <p id="subtitle">Deux extraits par manche. Donne ton avis, puis tente de repérer le prompteur.</p>
+      <div id="progress" class="progress" hidden>
+        <span id="round-status" aria-live="polite"></span>
+        <div id="segments" class="segments" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+  <main class="shell">
+    <p id="demo" class="notice" hidden>Aperçu local · Les réponses ne sont pas envoyées à Reach.</p>
+    <p id="lms-error" class="notice error" role="alert" hidden></p>
+    <section id="intro" class="intro" aria-labelledby="intro-title">
+      <div>
+        <p class="kicker">AVANT DE JOUER</p>
+        <h2 id="intro-title">Qu’est-ce qu’un prompteur ?</h2>
+        <p>Un prompteur affiche un texte préparé près de l’objectif. Le formateur ou la formatrice peut s’y appuyer pour dérouler son discours tout en regardant vers la caméra.</p>
+        <p>À chaque manche, compare les deux extraits, donne ton avis et tente ton pronostic. Une bonne identification rapporte un point.</p>
+        <p id="web-intro" hidden>À la fin, tu pourras transmettre tes réponses par e-mail à l’équipe pédagogique.</p>
+        <button id="start" type="button" class="primary">Lancer le défi <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="teleprompter" aria-hidden="true">
+        <div class="glass">
+          <div class="glass-copy"><i></i><i></i><i></i><i></i></div>
+          <div class="glass-lens"><span></span></div>
+        </div>
+      </div>
+    </section>
+    <section id="game" class="arena" hidden aria-label="Manche en cours">
+      <section class="media panel" aria-labelledby="media-title">
+        <h2 id="media-title">Observe les extraits</h2>
+        <div class="clips">
+          <figure>
+            <video id="video-a" controls playsinline preload="metadata" aria-label="Extrait A"></video>
+            <figcaption><span class="letter">A</span> Extrait A <span class="duration" id="duration-a"></span></figcaption>
+          </figure>
+          <figure>
+            <video id="video-b" controls playsinline preload="metadata" aria-label="Extrait B"></video>
+            <figcaption><span class="letter">B</span> Extrait B <span class="duration" id="duration-b"></span></figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="panel question" aria-labelledby="question-title">
+        <div id="questions">
+          <p id="question-count" class="kicker"></p>
+          <h2 id="question-title" tabindex="-1"></h2>
+          <div id="field"></div>
+          <p id="question-error" class="error" role="alert" hidden></p>
+          <div class="actions">
+            <button type="button" class="quiet" id="back" hidden>Retour</button>
+            <button type="button" class="primary" id="next">Continuer</button>
+          </div>
+        </div>
+        <div id="feedback" class="feedback" hidden>
+          <div id="feedback-result" role="status" aria-live="polite">
+            <div class="feedback-icon" id="feedback-icon" aria-hidden="true"></div>
+            <h2 id="feedback-title" tabindex="-1"></h2>
+            <p id="feedback-detail"></p>
+          </div>
+          <button type="button" class="primary" id="advance"></button>
+        </div>
+      </section>
+    </section>
+    <section id="results" class="results" aria-labelledby="results-title" hidden>
+      <div class="result-head">
+        <div><p class="kicker">FIN DU DÉFI</p><h2 id="results-title" tabindex="-1">Ton bilan</h2></div>
+        <button type="button" id="finish" class="quiet">Quitter le module</button>
+      </div>
+      <p id="exit-status" class="notice" role="status" hidden></p>
+      <div class="result-grid">
+        <section class="panel result-card">
+          <h3>As-tu repéré le prompteur ?</h3>
+          <p class="score" id="score"></p>
+          <p id="detection-summary"></p>
+        </section>
+        <section class="panel result-card">
+          <h3>Quel mode de tournage as-tu préféré ?</h3>
+          <dl id="preferences" class="preference-tally">
+            <div><dt>Avec prompteur</dt><dd id="pref-p"></dd></div>
+            <div><dt>Sans prompteur</dt><dd id="pref-n"></dd></div>
+            <div><dt>Équivalents</dt><dd id="pref-e"></dd></div>
+          </dl>
+          <p id="preference-summary"></p>
+        </section>
+      </div>
+      <p class="takeaway">L’équipe pédagogique croisera ces deux résultats et vos observations pour choisir le format de captation qui aide le mieux à apprendre.</p>
+      <section id="share-results" class="panel share-results" aria-labelledby="share-title" hidden>
+        <h3 id="share-title">Transmets tes réponses</h3>
+        <p>Ouvre le brouillon prérempli, puis envoie-le depuis ta messagerie.</p>
+        <div class="share-actions">
+          <a id="email-results" class="primary">Envoyer mes réponses</a>
+          <button type="button" class="quiet" id="copy-results">Copier mes réponses</button>
+        </div>
+        <p id="share-status" class="hint" role="status" hidden></p>
+        <div id="copy-fallback" hidden>
+          <p>Destinataire <a href="mailto:jean-baptiste.guillaume@visiplus.com">jean-baptiste.guillaume@visiplus.com</a></p>
+          <p>Objet <strong>Résultat défi prompteur</strong></p>
+          <label for="result-text">Texte du message</label>
+          <textarea id="result-text" rows="8" readonly></textarea>
+        </div>
+      </section>
+    </section>
+  </main>
+  <template id="preference-template">
+    <div class="preference-layout" role="group" aria-labelledby="question-title">
+      <div class="preference-side preference-a">
+        <span class="side-label"><span class="letter">A</span> Extrait A</span>
+        <button type="button" data-choice="a_nettement" aria-pressed="false" aria-label="Extrait A, nettement">Nettement</button>
+        <button type="button" data-choice="a_un_peu" aria-pressed="false" aria-label="Extrait A, un peu">Un peu</button>
+      </div>
+      <button type="button" class="equal" data-choice="equivalents" aria-pressed="false"><span aria-hidden="true">=</span> Équivalents</button>
+      <div class="preference-side preference-b">
+        <span class="side-label"><span class="letter">B</span> Extrait B</span>
+        <button type="button" data-choice="b_nettement" aria-pressed="false" aria-label="Extrait B, nettement">Nettement</button>
+        <button type="button" data-choice="b_un_peu" aria-pressed="false" aria-label="Extrait B, un peu">Un peu</button>
+      </div>
+    </div>
+  </template>
+  <template id="comment-template">
+    <p id="comment-hint" class="hint">Est-ce un geste, une formulation ou un moment précis ? <span>Réponse facultative.</span></p>
+    <textarea id="comment" maxlength="300" rows="3" placeholder="J’ai remarqué que…" aria-labelledby="question-title" aria-describedby="comment-hint"></textarea>
+  </template>
+  <template id="guess-template">
+    <div class="guess-layout" role="group" aria-labelledby="question-title">
+      <button type="button" data-choice="a" aria-pressed="false"><span class="letter" aria-hidden="true">A</span> Extrait A</button>
+      <button type="button" data-choice="b" aria-pressed="false"><span class="letter" aria-hidden="true">B</span> Extrait B</button>
+    </div>
+  </template>
+</body>
+</html>
+
