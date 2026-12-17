@@ -146,6 +146,7 @@ textarea { width: 100%; background: var(--page); color: var(--ink); border: 1px 
 .share-results { margin-top: 15px; }
 .share-results h3 { margin-bottom: 7px; }
 .share-results p { color: var(--muted); }
+#collection-retry { margin-top: 10px; }
 .share-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 13px 8px; }
 .share-actions a { display: inline-flex; align-items: center; text-decoration: none; }
 #copy-fallback { display: grid; gap: 5px; margin-top: 10px; overflow-wrap: anywhere; }

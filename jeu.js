@@ -13,7 +13,8 @@
   const byId = id => document.getElementById(id);
   const videos = [byId("video-a"), byId("video-b")];
   const webMode = window.defiDelivery === "web";
-  const sessionKey = "oktogone:defi-prompteur:web:v1";
+  const endpoint = webMode && window.defiResultsEndpoint;
+  const sessionKey = "oktogone:defi-prompteur:web:v2";
   const state = { version: 1, responses: [] };
   let round = 0;
   let step = 0;
@@ -184,7 +185,75 @@
     byId("email-results").href = "mailto:jean-baptiste.guillaume@visiplus.com?" +
       query.toString().replace(/\+/g, "%20");
     byId("result-text").value = body;
-    byId("share-results").hidden = false;
+  }
+
+  function postResults(payload) {
+    return new Promise((resolve, reject) => {
+      const nonce = crypto.randomUUID();
+      const frame = document.createElement("iframe");
+      frame.name = "defi-" + nonce;
+      frame.hidden = true;
+      frame.title = "Transmission des réponses";
+      const form = document.createElement("form");
+      form.hidden = true;
+      form.method = "POST";
+      form.action = endpoint;
+      form.target = frame.name;
+      for (const [name, value] of Object.entries({ nonce, payload: JSON.stringify(payload) })) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        form.append(input);
+      }
+
+      const timeout = setTimeout(() => finish(false), 20000);
+      function finish(ok) {
+        clearTimeout(timeout);
+        window.removeEventListener("message", receive);
+        frame.remove();
+        form.remove();
+        if (ok) resolve();
+        else reject(new Error("Confirmation non reçue"));
+      }
+      function receive(event) {
+        const receipt = event.data;
+        if (/^https:\/\/(?:[a-z0-9-]+-)?script\.googleusercontent\.com$/.test(event.origin) &&
+            receipt?.type === "defi-prompteur:receipt" && receipt.nonce === nonce) {
+          finish(receipt.ok === true);
+        }
+      }
+      window.addEventListener("message", receive);
+      document.body.append(frame, form);
+      form.submit();
+    });
+  }
+
+  async function saveResults() {
+    const status = byId("collection-status");
+    const retry = byId("collection-retry");
+    byId("collection").hidden = false;
+    byId("share-results").hidden = true;
+    retry.hidden = true;
+    if (state.reported) {
+      status.textContent = "Tes réponses sont enregistrées.";
+      return;
+    }
+
+    status.textContent = "Enregistrement de tes réponses en cours…";
+    try {
+      await postResults({
+        id: state.attemptId,
+        responses: state.responses.map(({ preference, guess, comment }) => ({ preference, guess, comment })),
+      });
+      state.reported = true;
+      session.save([], state);
+      status.textContent = "Tes réponses sont enregistrées.";
+    } catch {
+      status.textContent = "Nous n’avons pas reçu la confirmation. Tu peux réessayer ou utiliser le brouillon de secours.";
+      retry.hidden = false;
+      byId("share-results").hidden = false;
+    }
   }
 
   function submitRound() {
@@ -239,7 +308,11 @@
         ? "Tes préférences se répartissent à égalité entre les deux modes de tournage."
         : "Tu as plus souvent préféré les extraits " + (tally.p > tally.n ? "avec" : "sans") + " prompteur.";
     byId("preference-summary").textContent = summary;
-    if (webMode) prepareEmail(score, total);
+    if (webMode) {
+      prepareEmail(score, total);
+      if (endpoint) void saveResults();
+      else byId("share-results").hidden = false;
+    }
     if (moveFocus) byId("results-title").focus();
   }
 
@@ -272,6 +345,7 @@
     draft = {};
     renderRound();
   });
+  byId("collection-retry").addEventListener("click", saveResults);
   byId("copy-results").addEventListener("click", async () => {
     const field = byId("result-text");
     const status = byId("share-status");
@@ -305,6 +379,9 @@
     session = webMode ? openWebSession() : window.openDefiSession();
     byId("demo").hidden = !session.preview;
     byId("web-intro").hidden = !webMode;
+    byId("web-intro").textContent = endpoint
+      ? "Tes réponses seront transmises à l’équipe pédagogique au bilan, sans te demander ton nom ni ton e-mail."
+      : "À la fin, tu pourras transmettre tes réponses par e-mail à l’équipe pédagogique.";
     byId("finish").hidden = webMode;
     const previous = session.read();
     if (previous) {
@@ -312,12 +389,17 @@
       if (resume.version !== 1 || !Array.isArray(resume.responses) ||
           resume.responses.length > rounds.length) throw new Error("Cette session ne peut pas être reprise.");
       state.responses = resume.responses;
+      if (endpoint) {
+        state.attemptId = resume.attemptId || crypto.randomUUID();
+        state.reported = resume.reported === true;
+        session.save([], state);
+      }
       if (state.responses.length === rounds.length) showResults(false);
       else if (state.responses.length > 0) {
         round = state.responses.length;
         byId("start").textContent = "Reprendre à la manche " + (round + 1);
       }
-    }
+    } else if (endpoint) state.attemptId = crypto.randomUUID();
     if (!webMode) {
       window.addEventListener("pagehide", event => {
         if (!event.persisted) {
